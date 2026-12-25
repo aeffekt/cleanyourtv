@@ -10,9 +10,11 @@
     <!-- Apps pinned to the dock row at the bottom, in this order. Missing apps are skipped. -->
     <string-array name="dock_apps">
         <item>com.netflix.ninja</item>
-        <item>com.amazon.amazonvideo.livingroom</item>
         <item>com.google.android.youtube.tv</item>
-        <item>in.startv.hotstar</item>
+        <item>com.wbd.stream</item>
+        <item>com.amazon.amazonvideo.livingroom</item>
+        <item>com.stremio.one</item>
+        <item>com.xuper.amigonly.tv.new</item>
     </string-array>
     <!-- With fewer dock_apps than columns (or a dock app that is not installed), the free dock slots take
          the first grid apps, so the dock never shows a gap. false leaves them empty (#162); a theme can
@@ -22,6 +24,8 @@
     <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
     <string-array name="hidden_apps">
         <item>com.mediatek.wwtv.tvcenter</item>
+        <item>org.droidtv.eum</item>
+        <item>com.android.tv.settings</item>
         <item>com.mitv.gallery</item>
     </string-array>
 
@@ -60,10 +64,12 @@
          (XGIMI projectors: com.xgimi.action.hdmiPlayer). Leave empty to omit. -->
     <string name="input_action" translatable="false"></string>
 
-    <!-- Remote buttons that open Settings, by Linux scancode (HOME_KEY_SERVICE=1 build-and-install.sh). Remotes
-         that send KEYCODE_SETTINGS need no entry. Some send a code Android does not map: the Xiaomi/Fengmi
-         projector remote's gear button is scancode 384 (KEY_TAPE). Find yours with
-         `tools/tv.py 'getevent -lt'` while pressing the button. Leave empty to omit. -->
+    <!-- Remote buttons that open Settings, by Linux scancode. A button Android delivers to the focused app
+         reaches Home directly (MainActivity), no service needed. A button the TV treats as a global key
+         (KEYCODE_SETTINGS, the Philips 55PUD7408's Opciones: scancode 357) never reaches apps: only the
+         accessibility service below can see it. Some remotes send a code Android does not map: the
+         Xiaomi/Fengmi projector remote's gear button is scancode 384 (KEY_TAPE). Find yours with
+         `tools/tv.py 'getevent -lt'` while pressing the button. HomeKeyService reads this list too. Leave empty to omit. -->
     <integer-array name="settings_key_scancodes">
     </integer-array>
     <!-- The same by Android keycode, for buttons whose scancode is shared. TCL Google TV remotes send their
@@ -74,9 +80,18 @@
     </integer-array>
     <!-- What those Settings buttons open: false, the TV's Settings; true, a small glass panel at the top right
          with TV settings, Display, Network, Apps (re-enable an app) and Launcher settings, over whatever is on screen.
-         Both keys can also be set from a theme's config.json ("settings_key_keycodes": [83]). -->
+         Both lists and this choice can also be set from a theme's config.json ("settings_key_scancodes": [357]). -->
     <bool name="settings_key_panel">false</bool>
-
+    <!-- Leave false so HomeKeyService opens Settings from any app (a TCL gear button, for instance). True
+         limits the Settings keys to Home, for remotes whose button is a global one the TV sends nowhere else. -->
+    <bool name="settings_key_home_only">false</bool>
+    <!-- On some MediaTek TVs a running key filter stops a held volume key from repeating. HomeKeyService
+         pauses the filter while the volume changes and restores it 700 ms after the last change, so held
+         volume stays stock with the filter on. True keeps the filter installed only while Home is in front:
+         the Settings keys then work on Home and nowhere else. Implies settings_key_home_only. Only for
+         remotes whose other keys do not need the filter (no app_keys, and a Home button that already sends
+         KEYCODE_HOME). -->
+    <bool name="settings_key_filter_home_only">false</bool>
     <!-- More remote buttons that open the input switcher, by Android keycode (INPUT_KEY_SERVICE=1
          build-and-install.sh; KEYCODE_TV always does). For buttons only a disabled app answered: the Xiaomi
          MiTV-AXFR2 remote's PatchWall button is 192 (KEYCODE_BUTTON_5). `dumpsys window policy` lists which
@@ -143,7 +158,7 @@
 
     <!-- Tiles per row in the grid; the dock always has this many slots. Tiles are 180dp wide at 4 columns and
          shrink to fit from 5 up (about 144dp at 5, 117dp at 6 on a 1080p TV). -->
-    <integer name="columns">4</integer>
+    <integer name="columns">6</integer>
 
     <!-- Basic motion is on; advanced effects are opt-in in the launcher's own Settings screen. -->
     <bool name="animations">true</bool>

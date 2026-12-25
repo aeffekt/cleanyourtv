@@ -309,9 +309,10 @@ tools/tv.py 'dumpsys accessibility'
   `app_keys` (`keycode:package`), reinstall with `INPUT_KEY_SERVICE=1` and press the real button.
   A press that `logcat` reports as `KEY_UNKNOWN` or `KEY_PROGRAM` cannot be matched by keycode at all,
   because every unmapped button shares those codes: use the Linux scancode from
-  `tools/tv.py 'getevent -lt'` in `settings_key_scancodes` and install with `HOME_KEY_SERVICE=1`
-  (an RC-36 remote sends its gear on scancode 240 and its notifications button on 362 that way; see
-  [the FPD CG50-C3 note](devices/fpd-cg50-c3.md)).
+  `tools/tv.py 'getevent -lt'` in `settings_key_scancodes`. Home handles that list itself, so no service
+  is needed for a Settings button on Home; `HomeKeyService` reads it too, with `HOME_KEY_SERVICE=1`, when
+  the button must also work inside other apps (an RC-36 remote sends its gear on scancode 240 and its
+  notifications button on 362 that way; see [the FPD CG50-C3 note](devices/fpd-cg50-c3.md)).
 
 A force-stop switches the helpers off for good: after `am force-stop com.gathin.tvhome` (or Force stop in
 Settings > Apps) Android removes the launcher's services from the enabled list, and they do not come back

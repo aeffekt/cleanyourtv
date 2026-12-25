@@ -44,6 +44,7 @@
     <string name="tv_settings">TV tizim sozlamalari</string>
     <string name="quick_picture">Ekran</string>
     <string name="quick_network">Tarmoq</string>
+    <string name="quick_bluetooth">Bluetooth</string>
     <string name="quick_apps">Ilovalar</string>
     <string name="quick_apps_hint">Qayta yoqish</string>
     <string name="on">Yoqilgan</string>

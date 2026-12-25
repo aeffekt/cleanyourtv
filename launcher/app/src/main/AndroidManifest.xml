@@ -14,6 +14,15 @@
          FINE" rule does not apply here. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
         tools:ignore="CoarseFineLocation" />
+    <!-- The Settings panel's Bluetooth row reads the adapter state and, on the first tap, asks for
+         BLUETOOTH_CONNECT. The switch itself lives in the bttoggle helper, which is signed with the
+         same key and only accepts this permission. Declared here too so it exists from the moment the
+         launcher is installed, whichever APK comes first. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="com.gathin.tvhome.permission.TOGGLE_BLUETOOTH" />
+    <permission
+        android:name="com.gathin.tvhome.permission.TOGGLE_BLUETOOTH"
+        android:protectionLevel="signature" />
 
     <!-- Android 11+ package visibility: lets the launcher list the TV apps it shows as tiles, and the
          apps that declare a module card (docs/specs/card.md). -->
@@ -32,6 +41,8 @@
         </intent>
         <!-- China-market MIUI TV firmware: the Settings and Wi-Fi pills fall back to Xiaomi's settings app. -->
         <package android:name="com.xiaomi.mitv.settings" />
+        <!-- The Bluetooth switch helper; the panel has to see it to tell whether it is installed. -->
+        <package android:name="com.gathin.tvhome.bttoggle" />
     </queries>
 
     <application

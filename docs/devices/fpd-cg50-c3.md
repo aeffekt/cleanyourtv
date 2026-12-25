@@ -117,10 +117,11 @@ INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 ./launcher/build-and-install.sh
 #   settings_key_panel      true      # gear opens the small panel instead of the full Settings app
 ```
 
-`settings_key_scancodes` is read by `HomeKeyService`, hence `HOME_KEY_SERVICE=1`, and only from
-`config.xml`: the theme can set `settings_key_keycodes`, not scancodes. Read the scancode with
-`tools/tv.py 'getevent -lt'` while pressing the real button - an injected `input keyevent` never
-reaches an accessibility service, so it cannot be used to test this.
+`settings_key_scancodes` is read by `HomeKeyService` (hence `HOME_KEY_SERVICE=1`) and by Home itself,
+and can come from `config.xml` or the theme's `config.json`. With the service the button also works
+inside other apps; without it, only on Home. Read the scancode with
+`tools/tv.py 'getevent -lt'` while pressing the real button - an injected `input keyevent` carries no
+scancode, so it cannot be used to test this.
 
 `HomeKeyService` bound on its own here, with no `OP_AUTO_START` denial in `logcat`, so the TCL-style
 auto-start block does not apply to this firmware.

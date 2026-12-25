@@ -95,7 +95,9 @@ final class Config {
     final int backgroundColor;
     /** Time-of-day backdrop, 0 to 100 (config.xml, sky_intensity); 0 keeps the plain background. */
     final int skyIntensity;
-    /** Remote keycodes that open Settings through HomeKeyService (config.xml, settings_key_keycodes). */
+    /** Remote scancodes that open Settings on Home and through HomeKeyService (config.xml, settings_key_scancodes). */
+    final int[] settingsScancodes;
+    /** Remote keycodes that open Settings on Home and through HomeKeyService (config.xml, settings_key_keycodes). */
     final int[] settingsKeycodes;
     /** Extra keycodes that open the input switcher in InputKeyService (config.xml input_key_keycodes). */
     final int[] inputKeycodes;
@@ -103,6 +105,14 @@ final class Config {
     final List<String> appKeys;
     /** The Settings button opens the quick settings panel instead of the TV's Settings (settings_key_panel). */
     final boolean settingsKeyPanel;
+    /** HomeKeyService opens Settings only while Home is in front (settings_key_home_only). */
+    final boolean settingsKeyHomeOnly;
+    /**
+     * HomeKeyService keeps the accessibility key filter installed only while Home is in front
+     * (settings_key_filter_home_only). With it off the filter stays in apps and Opciones works there;
+     * HomeKeyService pauses the filter on volume changes so a held volume key still repeats.
+     */
+    final boolean settingsKeyFilterHomeOnly;
     /** Whether themes may show a wallpaper (config.json, wallpaper). */
     final boolean wallpaperEnabled;
     /** Full-screen picture behind the launcher, or null for the plain colour. */
@@ -135,7 +145,7 @@ final class Config {
                    int columns, int rowsBelowDock, boolean animations, boolean advancedEffects,
                    boolean shamsiDate, String greetingName, boolean moduleCards, boolean reducedMotion, boolean dockTitle, boolean dockRow, boolean reorderButton, boolean showNetworkPill, boolean iconOnlyButtons, boolean libraryButton, int wifiLabelWidth, boolean alwaysShowNames, boolean wallpaperTrueColor, String vpnApp,
                    boolean showHomeSettingsShortcut, boolean showStats, boolean appLibrary, int backgroundColor, int skyIntensity,
-                   int[] settingsKeycodes, boolean settingsKeyPanel, boolean wallpaperEnabled, File wallpaper, List<File> wallpapers,
+                   int[] settingsScancodes, int[] settingsKeycodes, boolean settingsKeyPanel, boolean settingsKeyHomeOnly, boolean settingsKeyFilterHomeOnly, boolean wallpaperEnabled, File wallpaper, List<File> wallpapers,
                    int wallpaperRotationMinutes, int wallpaperDim, String wallpaperOrder, boolean overlayApplied,
                    Festival festival, int[] inputKeycodes, List<String> appKeys,
                    List<RaceWeekend.Race> raceCalendar, boolean cinematicHome, boolean ambientGlow, int homeIdleClockMinutes) {
@@ -175,8 +185,11 @@ final class Config {
         this.appLibrary = appLibrary;
         this.backgroundColor = backgroundColor;
         this.skyIntensity = skyIntensity;
+        this.settingsScancodes = settingsScancodes;
         this.settingsKeycodes = settingsKeycodes;
         this.settingsKeyPanel = settingsKeyPanel;
+        this.settingsKeyHomeOnly = settingsKeyHomeOnly;
+        this.settingsKeyFilterHomeOnly = settingsKeyFilterHomeOnly;
         this.wallpaperEnabled = wallpaperEnabled;
         this.wallpaper = wallpaper;
         this.wallpapers = Collections.unmodifiableList(wallpapers);
@@ -197,6 +210,14 @@ final class Config {
     }
 
     static Config load(Context ctx) {
+        return load(ctx, true);
+    }
+
+    /**
+     * withChoices false skips the choices in SharedPreferences. HomeKeyService runs in its own process and only
+     * reads the key lists; letting a second process write those preferences could drop a choice made on the TV.
+     */
+    static Config load(Context ctx, boolean withChoices) {
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
         boolean fillDock = res.getBoolean(R.bool.fill_dock);
@@ -232,8 +253,11 @@ final class Config {
         boolean library = res.getBoolean(R.bool.app_library);
         int background = 0xFF000000;
         int skyIntensity = res.getInteger(R.integer.sky_intensity);
+        int[] settingsScancodes = res.getIntArray(R.array.settings_key_scancodes);
         int[] settingsKeycodes = res.getIntArray(R.array.settings_key_keycodes);
         boolean settingsKeyPanel = res.getBoolean(R.bool.settings_key_panel);
+        boolean settingsKeyHomeOnly = res.getBoolean(R.bool.settings_key_home_only);
+        boolean settingsKeyFilterHomeOnly = res.getBoolean(R.bool.settings_key_filter_home_only);
         int[] inputKeycodes = res.getIntArray(R.array.input_key_keycodes);
         List<String> appKeys = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.app_keys)));
         boolean cinematic = res.getBoolean(R.bool.cinematic_home);
@@ -281,25 +305,30 @@ final class Config {
             library = bool(json, "app_library", library);
             background = color(json, "background_color", background);
             skyIntensity = integer(json, "sky_intensity", skyIntensity, 0, 100);
+            settingsScancodes = intArray(json, "settings_key_scancodes", settingsScancodes);
             settingsKeycodes = intArray(json, "settings_key_keycodes", settingsKeycodes);
             settingsKeyPanel = bool(json, "settings_key_panel", settingsKeyPanel);
+            settingsKeyHomeOnly = bool(json, "settings_key_home_only", settingsKeyHomeOnly);
+            settingsKeyFilterHomeOnly = bool(json, "settings_key_filter_home_only", settingsKeyFilterHomeOnly);
             inputKeycodes = intArray(json, "input_key_keycodes", inputKeycodes);
             appKeys = stringList(json, "app_keys", appKeys);
             cinematic = bool(json, "cinematic_home", cinematic);
             ambientGlow = bool(json, "ambient_glow", ambientGlow);
             idleClockMinutes = integer(json, "home_idle_clock_minutes", idleClockMinutes, 0, 1440);
         }
-        // A theme push or reset invalidates choices made on the TV. On first use, remember the
-        // current theme without clearing choices from an older launcher version.
         SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
-        // Unmounted storage looks like a theme reset; compare only once the file is readable.
-        if (mounted) syncThemeChoices(choices, dir, file);
-        int chosenColumns = choices.getInt("columns", columns);
-        if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
-        int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
-        if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
-        animations = choices.getBoolean("animations", animations);
-        advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
+        if (withChoices) {
+            // A theme push or reset invalidates choices made on the TV. On first use, remember the
+            // current theme without clearing choices from an older launcher version.
+            // Unmounted storage looks like a theme reset; compare only once the file is readable.
+            if (mounted) syncThemeChoices(choices, dir, file);
+            int chosenColumns = choices.getInt("columns", columns);
+            if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
+            int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
+            if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
+            animations = choices.getBoolean("animations", animations);
+            advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
+        }
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
         // A theme can also switch the wallpaper off while the file is still there.
@@ -318,7 +347,7 @@ final class Config {
         if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
         // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
         // collection, or "none". Unset means the theme decides (off by default).
-        String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
+        String wallpaperChoice = withChoices ? choices.getString(WALLPAPER_CHOICE_KEY, null) : null;
         if ("none".equals(wallpaperChoice)) {
             wallpapers.clear();
             wallpaper = null;
@@ -344,7 +373,7 @@ final class Config {
                 panelAction, inputAction,
                 Math.max(1, columns), Math.max(0, rowsBelow), animations, advancedEffects,
                 shamsi, greetingName, moduleCards, reducedMotion, dockTitle, dockRow, reorderButton, showNetworkPill, iconOnlyButtons, libraryButton, wifiLabelWidth, alwaysShowNames, wallpaperTrueColor, vpn, homeSettings, showStats, library, background,
-                Math.max(0, Math.min(100, skyIntensity)), settingsKeycodes, settingsKeyPanel, wallpaperEnabled, wallpaper,
+                Math.max(0, Math.min(100, skyIntensity)), settingsScancodes, settingsKeycodes, settingsKeyPanel, settingsKeyHomeOnly, settingsKeyFilterHomeOnly, wallpaperEnabled, wallpaper,
                 wallpapers, rotationMinutes, wallpaperDim, wallpaperOrder, applied,
                 festival, inputKeycodes, appKeys, json == null ? Collections.emptyList() : raceCalendar(json), cinematic, ambientGlow,
                 Math.max(0, idleClockMinutes));

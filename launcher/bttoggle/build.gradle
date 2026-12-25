@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Tiny companion app the Settings panel asks to switch Bluetooth on or off. It targets Android 11
+// (API 30) on purpose: from Android 13 an app targeting 33+ may not call BluetoothAdapter.enable() or
+// disable() unless it is the device owner or a system app. An app targeting 30 still uses the legacy
+// install-time BLUETOOTH / BLUETOOTH_ADMIN permissions, so no runtime grant or adb command is needed.
+android {
+    namespace 'com.gathin.tvhome.bttoggle'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.gathin.tvhome.bttoggle'
+        // The launcher still runs on Android 8+; the switch works wherever the permission model does.
+        minSdk 26
+        targetSdk 30
+        versionCode 3
+        versionName '1.2'
+    }
+
+    buildTypes {
+        release {
+            // Same debug key as the launcher: the signature permission below and the panel's broadcast
+            // both rely on the two APKs being signed together.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    lint {
+        // The old target is the point (see above); Play Store rules do not apply to a sideloaded helper.
+        disable 'ExpiredTargetSdkVersion'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

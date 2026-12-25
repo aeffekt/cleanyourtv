@@ -221,11 +221,12 @@ class RemoteScancodeTest(unittest.TestCase):
         self.assertIn("settings_key_scancodes", self.body)
         self.assertIn("240, 362", self.body)
         self.assertIn("HOME_KEY_SERVICE=1", self.body)
-        self.assertIn("only from", self.body)  # config.xml, not the theme
+        self.assertIn("theme's `config.json`", self.body)  # scancodes are no longer config.xml only
 
     def test_testing_needs_the_real_remote(self):
         self.assertIn("getevent -lt", self.body)
-        self.assertIn("never\nreaches an accessibility service", self.body.replace("  ", " "))
+        self.assertIn("input keyevent", self.body)
+        self.assertIn("carries no", self.body)
 
     def test_working_buttons_come_from_the_firmware_routing(self):
         self.assertIn("dumpsys window policy", self.body)
@@ -256,7 +257,8 @@ class DocsPointersTest(unittest.TestCase):
         self.assertIn("`KEY_UNKNOWN`", bullet)
         self.assertIn("`KEY_PROGRAM`", bullet)
         self.assertIn("settings_key_scancodes", bullet)
-        self.assertIn("only `config.xml`", bullet)
+        self.assertIn("Home handles both Settings lists itself", bullet)
+        self.assertIn("without a service", bullet)
 
     def test_examples_index_links_the_note_once(self):
         pointers = [l for l in EXAMPLES_README.splitlines() if "../docs/devices/fpd-cg50-c3.md" in l]

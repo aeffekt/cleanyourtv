@@ -103,6 +103,16 @@ case "$OUT" in
     exit 1 ;;
   *) echo "ERROR: pm install failed; the stock launcher was left untouched." >&2; exit 1 ;;
 esac
+# Companion APK for the Settings panel's Bluetooth on/off row (see bttoggle/). Installed before Home
+# moves, so a failure here leaves the stock launcher in place.
+HELPER_APK=bttoggle/build/outputs/apk/release/bttoggle-release.apk
+"$PY" -I ../tools/b64push.py "$HELPER_APK" /data/local/tmp/tvhome-bttoggle.apk
+OUT=$("$PY" -I ../tools/tv.py 'pm install -r /data/local/tmp/tvhome-bttoggle.apk; rm -f /data/local/tmp/tvhome-bttoggle.apk')
+echo "$OUT"
+case "$OUT" in
+  *Success*) ;;
+  *) echo "ERROR: Bluetooth switch install failed; the stock launcher was left untouched." >&2; exit 1 ;;
+esac
 # Start the launcher on its own, before the stock Home is touched. In the batch below a start that
 # fails only prints an "Error:" line, and the stock launcher would be disabled anyway, leaving the TV
 # with no usable Home (#239). "Status: ok" from `am start -W` means the activity really came up;
@@ -117,6 +127,7 @@ if ! printf '%s' "$START_OUT" | grep -qF 'Status: ok' || printf '%s' "$START_OUT
 fi
 printf '%s\n' \
   "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted" \
+  "pm grant com.gathin.tvhome android.permission.BLUETOOTH_CONNECT 2>/dev/null; echo bluetooth-granted" \
   "cmd package compile -m speed -f com.gathin.tvhome" \
   "$DISABLE_STOCK" \
   "cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity" \

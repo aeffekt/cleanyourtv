@@ -1,0 +1,24 @@
+{
+  "columns": 6,
+  "rows_below_dock": 0,
+  "dock_apps": [
+    "com.google.android.youtube.tv",
+    "com.netflix.ninja",
+    "com.wbd.stream",
+    "com.amazon.amazonvideo.livingroom",
+    "com.stremio.one",
+    "com.disney.disneyplus"
+  ],
+  "hidden_apps": [
+    "com.mediatek.wwtv.tvcenter",
+    "org.droidtv.eum",
+    "com.android.tv.settings",
+    "com.mitv.gallery"
+  ],
+  "live_tv_package": "com.mediatek.wwtv.tvcenter",
+  "settings_key_scancodes": [
+    357
+  ],
+  "settings_key_panel": true,
+  "settings_key_filter_home_only": false
+}

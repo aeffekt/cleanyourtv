@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Legacy Bluetooth permissions, still install-time for an app targeting Android 11. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+
+    <!-- Also declared by the launcher, so the permission exists whichever APK is installed first.
+         Only apps signed with the same key (the launcher) can ask this app to switch Bluetooth. -->
+    <permission
+        android:name="com.gathin.tvhome.permission.TOGGLE_BLUETOOTH"
+        android:protectionLevel="signature" />
+
+    <application android:label="Bluetooth switch" android:allowBackup="false">
+
+        <receiver
+            android:name=".ToggleReceiver"
+            android:exported="true"
+            android:permission="com.gathin.tvhome.permission.TOGGLE_BLUETOOTH">
+            <intent-filter>
+                <action android:name="com.gathin.tvhome.action.TOGGLE_BLUETOOTH" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".RepairReceiver"
+            android:exported="true"
+            android:permission="com.gathin.tvhome.permission.TOGGLE_BLUETOOTH">
+            <intent-filter>
+                <action android:name="com.gathin.tvhome.action.REPAIR_BLUETOOTH" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

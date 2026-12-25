@@ -36,6 +36,7 @@
     <string name="tv_settings">Television järjestelmäasetukset</string>
     <string name="quick_picture">Näyttö</string>
     <string name="quick_network">Verkko</string>
+    <string name="quick_bluetooth">Bluetooth</string>
     <string name="quick_apps">Sovellukset</string>
     <string name="quick_apps_hint">Ota uudelleen käyttöön</string>
     <string name="on">Päällä</string>

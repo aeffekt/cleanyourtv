@@ -39,6 +39,7 @@
     <string name="tv_settings">Impostazioni di sistema della TV</string>
     <string name="quick_picture">Schermo</string>
     <string name="quick_network">Rete</string>
+    <string name="quick_bluetooth">Bluetooth</string>
     <string name="quick_apps">App</string>
     <string name="quick_apps_hint">Riattiva</string>
     <string name="on">Sì</string>

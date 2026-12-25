@@ -179,7 +179,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private float density;
     /** Module cards (res/values/config.xml, module_cards): discovered on resume, shown only after the owner's Show. */
     private boolean moduleCards;
-    /** config settings_key_keycodes / settings_key_panel, so the Settings button works on Home without HomeKeyService. */
+    /** config settings_key_scancodes / settings_key_keycodes / settings_key_panel, so the Settings button works on Home without HomeKeyService. */
+    private int[] settingsScancodes = new int[0];
     private int[] settingsKeycodes = new int[0];
     private boolean settingsKeyPanel;
     /** Calmer motion for weak GPUs (config.xml, reduced_motion): stiff spring, short fades, no replay. */
@@ -305,6 +306,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         density = getResources().getDisplayMetrics().density;
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         Config cfg = Config.load(this);
+        settingsScancodes = cfg.settingsScancodes;
         settingsKeycodes = cfg.settingsKeycodes;
         settingsKeyPanel = cfg.settingsKeyPanel;
         COLUMNS = cfg.columns;
@@ -643,6 +645,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onResume() {
         super.onResume();
+        // HomeKeyService runs in its own process: the marker tells it Home is the app in front.
+        HomeKeyService.setHomeVisible(this, true);
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
             recreate();
@@ -784,6 +788,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onPause() {
         super.onPause();
+        HomeKeyService.setHomeVisible(this, false);
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
@@ -858,21 +863,35 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /**
-     * A Settings button sent as a keycode (settings_key_keycodes, e.g. 83 on TCL Google TV remotes) opens the same
-     * thing HomeKeyService would. While that service runs it consumes the key first; without it (not enabled,
-     * or switched off by a force-stop) the stock launcher that used to handle the key is gone, and the button did
-     * nothing even on Home.
+     * A Settings button sent as a scancode or keycode (settings_key_scancodes / settings_key_keycodes, e.g. the
+     * Philips 55PUD7408's Opciones as scancode 357, or 83 on TCL Google TV remotes) opens the same thing
+     * HomeKeyService would. Only Home sees it, so the key keeps working for other apps. While that service runs
+     * it consumes the key first; without it (not enabled, or switched off by a force-stop) the stock launcher
+     * that used to handle the key is gone, and the button did nothing even on Home.
      */
     private boolean handleSettingsKey(KeyEvent event) {
-        for (int code : settingsKeycodes) {
-            if (event.getKeyCode() != code) continue;
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                open(settingsKeyPanel ? new Intent(this, QuickSettingsActivity.class)
-                        : systemIntent(Settings.ACTION_SETTINGS));
+        // A scancode entry is more specific than any keycode, so it goes first.
+        boolean settings = false;
+        for (int scan : settingsScancodes) {
+            if (event.getScanCode() == scan) {
+                settings = true;
+                break;
             }
-            return true;
         }
-        return false;
+        if (!settings) {
+            for (int code : settingsKeycodes) {
+                if (event.getKeyCode() == code) {
+                    settings = true;
+                    break;
+                }
+            }
+        }
+        if (!settings) return false;
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+            open(settingsKeyPanel ? new Intent(this, QuickSettingsActivity.class)
+                    : systemIntent(Settings.ACTION_SETTINGS));
+        }
+        return true;
     }
 
     // ---- reorder ---------------------------------------------------------------------------------

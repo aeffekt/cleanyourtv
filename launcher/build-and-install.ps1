@@ -63,6 +63,16 @@ if ($LASTEXITCODE -ne 0) { throw 'APK upload failed' }
 $out = & $py -I ..\tools\tv.py 'pm install -r /data/local/tmp/tvhome.apk; rm -f /data/local/tmp/tvhome.apk'
 Write-Host $out
 if ("$out" -notmatch 'Success') { throw 'pm install failed; the stock launcher was left untouched' }
+
+# Companion APK for the Settings panel's Bluetooth on/off row (see launcher/bttoggle). Installed before
+# Home moves, so a failure here leaves the stock launcher in place.
+$helper = 'bttoggle\build\outputs\apk\release\bttoggle-release.apk'
+& $py -I ..\tools\b64push.py $helper /data/local/tmp/tvhome-bttoggle.apk
+if ($LASTEXITCODE -ne 0) { throw 'Bluetooth switch upload failed; the stock launcher was left untouched' }
+$out = & $py -I ..\tools\tv.py 'pm install -r /data/local/tmp/tvhome-bttoggle.apk; rm -f /data/local/tmp/tvhome-bttoggle.apk'
+Write-Host $out
+if ("$out" -notmatch 'Success') { throw 'Bluetooth switch install failed; the stock launcher was left untouched' }
+
 # Android 9 only accepts a component here; Android 10+ also takes a bare package name.
 $out = & $py -I ..\tools\tv.py 'cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity'
 Write-Host $out
@@ -74,6 +84,7 @@ Write-Host $start
 if ($start -notmatch 'Status: ok' -or $start -match '(?m)^Error') { throw "the new launcher did not start (see above); $StockLauncher was left enabled" }
 @(
     'pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted',
+    'pm grant com.gathin.tvhome android.permission.BLUETOOTH_CONNECT 2>/dev/null; echo bluetooth-granted',
     'cmd package compile -m speed -f com.gathin.tvhome',
     $disableStock,
     'cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity'

@@ -1,0 +1,96 @@
+# Philips 55PUD7408 (retail) / "Philips Google TV TA7"
+# TPV-built Google TV 14 (API 34), board PH3M_AL_T32, device PH3M_LT_T32, MediaTek m7332,
+# 1.9 GB RAM, build UTT1.250308.001, security patch as shipped. ro.adb.secure=1.
+#
+# Apply:   TV_HOST=<tv ip> tools/disable.sh examples/philips-55pud7408/debloat.txt
+# Undo:    TV_HOST=<tv ip> tools/restore.sh examples/philips-55pud7408/debloat.txt com.google.android.apps.tv.launcherx
+#          Windows: tools\restore.ps1 -TvHost <tv ip> examples\philips-55pud7408\debloat.txt -Stock com.google.android.apps.tv.launcherx
+# Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
+#
+# Stock launcher: com.google.android.apps.tv.launcherx (Google TV launcher).
+# Home claimants before the change: launcherx (priority 2), setupwraith RecoveryActivity (1),
+# com.android.tv.settings/.FallbackHome (-1000).
+# Live TV app: com.mediatek.wwtv.tvcenter (TurnkeyUiMainActivity); HDMI 1/2/3 and two tuner inputs
+# are com.mediatek.tvinput. Set tvcenter as live_tv_package and hide it from the grid.
+#
+# QUIRKS ON THIS FIRMWARE, all checked on the TV:
+# - The saved Wi-Fi network belongs to com.google.android.tungsten.setupwraith
+#   (dumpsys wifi: cname=com.google.android.tungsten.setupwraith). Disabling setupwraith deletes it
+#   and takes the TV off Wi-Fi and ADB. Forget and re-join the network in Settings > Network first,
+#   confirm cname is no longer setupwraith, then disable. tools/disable.sh enforces this itself.
+# - org.droidtv.candeebug and org.droidtv.gel run in the same process (gel declares
+#   android:process="org.droidtv.candeebug"). Disable both or the process stays alive.
+# - org.droidtv.eum is NOT an optional e-manual on the TPV layer: the TV engine binds its
+#   EUMService and the Sources drawer stops opening without it (see philips-50pus8517). KEPT.
+# - org.droidtv.icp signs in at boot (LOCKED_BOOT_COMPLETED / BOOT_COMPLETED). KEPT.
+# - com.easy.oad is the remote-control firmware updater. Disabled by the owner's choice; Google's
+#   own OTA (com.android.tv.ota) stays enabled, so security patches still arrive. Re-enable
+#   com.easy.oad before updating the remote.
+# - Display is deliberately overridden to 1920x1080 on a 3840x2160 panel (wm size; density 320, no
+#   density override). Not touched by this list; the launcher is designed at 1080p.
+# - `cmd package set-home-activity` reports Success and grants the HOME role, but this firmware still
+#   resolves HOME to launcherx while it is installed (priority 2 beats the new launcher's 0). The
+#   stock launcher has to be disabled before Home really changes.
+# - TalkBack is a privileged /product/priv-app app and this firmware re-enables it at boot even
+#   after `pm disable-user`. It stays inert while no accessibility service is enabled. Re-disable it
+#   after an OTA if you want it gone.
+# - Do not enable an accessibility key filter (the launcher's InputKeyService, to map the remote's
+#   Opciones button) on this set: the framework then stops repeating held keys, so holding volume
+#   steps exactly once (measured 28->27 on a 4 s hold, against 14->7->0 with it off). Volume is
+#   handled before any app, so the service never even receives those keys. D-pad repeat is unaffected.
+# - Screenshots of HDMI and Live TV can come back empty (protected layer). Check
+#   `dumpsys activity activities | grep topResumedActivity` for those.
+# - `screencap` on this firmware can composite a faint repeated "dime" glyph layer into the image
+#   while the panel and `uiautomator dump` show the correct labels. Trust the hierarchy for text.
+#
+# KEPT ON PURPOSE: com.mediatek.tvinput, com.mediatek.tv.service, com.mediatek.wwtv.tvcenter,
+# com.mediatek.autopair, com.mediatek.android.tv.globalkeyoverlay, com.android.bluetooth,
+# org.droidtv.eum, org.droidtv.icp, org.droidtv, org.droidtv.ui.strings, org.droidtv.ambisvc,
+# com.google.android.inputmethod.latin, com.android.vending, com.google.android.gms, Play Services,
+# com.google.android.tv.remote.service (phone remote / find my remote), com.dolby.android.audio.service,
+# com.android.providers.tv, com.google.android.katniss + com.google.android.tv.assistant (voice),
+# com.google.android.apps.mediashell (Chromecast), com.android.tv.ota (Google OTA),
+# and every app the owner uses: YouTube, Netflix, Prime Video, Max, Stremio, Disney+, Downloader,
+# File Manager, Send files to TV.
+
+# ── Batch 1: TPV and Google telemetry ───────────────────────────────────────────────────────────
+org.droidtv.candeebug                     # "DAC" analytics uploader: viewing, resolution, CEC devices
+org.droidtv.gel                           # metrics collector sharing candeebug's process
+org.droidtv.consentcmpapp                 # consent-management dialog (INTERNET + AD_ID); no TV function
+com.android.tv.feedbackconsent
+com.google.android.feedback               # Market Feedback Agent
+com.google.android.partnersetup           # partner referrer / attribution
+com.google.android.onetimeinitializer     # one-time setup helper, nothing after first boot
+com.google.android.syncadapters.calendar  # Google Calendar sync; no calendar app installed
+
+# ── Batch 2: Android ads/personalisation and dead weight ───────────────────────────────────────
+com.android.adservices.api                # Privacy Sandbox ad services
+com.android.ondevicepersonalization.services
+com.android.federatedcompute.services
+com.android.health.connect.backuprestore   # the Health Connect controller is already off at the factory
+com.android.printspooler                  # no printing on a TV
+com.android.wallpaperbackup               # wallpaper backup service, unused here
+
+# ── Batch 3: vendor content, promos and legacy preloads ────────────────────────────────────────
+com.mediatek.android.leanbacklauncher.partnercustomizer  # injects partner rows/apps into Home
+com.mediatek.opapp                        # operator portals: HD+, Canal Digitaal, Skylink, FocusSAT, ...
+com.seraphic.openinet.pre                 # HbbTV browser overlay, unused on this set
+fusion.android.tv.demo                    # retail demo app
+com.mstar.android.tv.disclaimercustomization  # legacy MStar disclaimer customisation
+android.autoinstalls.config.tpv.device    # TPV auto-install config (DummyReceiver only)
+
+# ── Batch 4: the owner's choices ───────────────────────────────────────────────────────────────
+# The owner of this set keeps YouTube Music and Disney+, so those two are NOT disabled here.
+# com.google.android.youtube.tvmusic        # KEPT: YouTube Music
+# com.disney.disneyplus                     # KEPT: Disney+
+com.magmaplayer                           # Magma Player
+com.google.android.marvin.talkback        # TalkBack screen reader
+com.google.android.apps.tv.dreamx         # Google TV ambient screensaver; the launcher clock replaces it
+com.easy.oad                              # remote-control firmware updater (Google OTA stays on)
+
+# ── Batch 5: launcher handover (only after the new launcher owns Home and Wi-Fi is re-owned) ───
+com.google.android.tungsten.setupwraith    # RecoveryActivity otherwise keeps/takes Home; deletes its Wi-Fi network
+# The stock launcher is disabled by launcher/build-and-install.ps1 after it has installed and
+# started the new one, which is safer than doing it here: on its own, the list would leave Home
+# with nothing. Leave this commented unless you disable launcherx yourself.
+# com.google.android.apps.tv.launcherx     # stock Google TV launcher
