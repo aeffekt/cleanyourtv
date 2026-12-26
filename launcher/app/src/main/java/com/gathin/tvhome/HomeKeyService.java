@@ -118,6 +118,8 @@ public class HomeKeyService extends AccessibilityService {
      * from repeating, so the filter is also paused briefly whenever the volume changes (volumeReceiver).
      */
     private boolean filterHomeOnly;
+    /** restore_key_services: record this helper so Home can re-enable it after a force stop. */
+    private boolean repairRecord;
     /** Mirrors the filter flag in the service info, so a redundant setServiceInfo is skipped. */
     private boolean filtering = true;
     /** app_keys, the same map InputKeyService reads, for setups that run only this service. */
@@ -193,6 +195,14 @@ public class HomeKeyService extends AccessibilityService {
     }
 
     @Override
+    public boolean onUnbind(Intent intent) {
+        // A user turning the helper off in Settings unbinds it; a force stop kills the process before this,
+        // leaving the record ServiceRepair.restore() looks for.
+        if (repairRecord) ServiceRepair.disconnected(this, getClass());
+        return super.onUnbind(intent);
+    }
+
+    @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
         // Scancodes, keycodes and the panel choice can also come from a theme; theme.sh restarts this service.
@@ -203,6 +213,10 @@ public class HomeKeyService extends AccessibilityService {
         settingsPanel = config.settingsKeyPanel;
         settingsHomeOnly = config.settingsKeyHomeOnly;
         filterHomeOnly = config.settingsKeyFilterHomeOnly;
+        if (config.restoreKeyServices) {
+            repairRecord = true;
+            ServiceRepair.connected(this, getClass());
+        }
         appKeys = RemoteKeys.parseAppKeys(config.appKeys);
         appScancodes = RemoteKeys.parseAppScancodes(config.appKeys);
         if (filterHomeOnly) {
@@ -244,7 +258,7 @@ public class HomeKeyService extends AccessibilityService {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()
                     && (!(settingsHomeOnly || filterHomeOnly) || homeVisible())) {
                 Intent open = settingsPanel ? new Intent(this, QuickSettingsActivity.class)
-                        : new Intent(Settings.ACTION_SETTINGS);
+                        : SystemSettings.intent(this, Settings.ACTION_SETTINGS);
                 startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             }
             return true;

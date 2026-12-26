@@ -138,6 +138,8 @@ final class Config {
     final boolean ambientGlow;
     /** Minutes Home may sit untouched before the clock screensaver (config.xml, home_idle_clock_minutes); 0 is off. */
     final int homeIdleClockMinutes;
+    /** Put a force-stopped key helper back on the accessibility list when Home starts (config.xml, restore_key_services). */
+    final boolean restoreKeyServices;
 
     private Config(List<String> dockApps, boolean fillDock, List<String> hiddenApps, String liveTvPackage,
                    String liveTvAction, Map<String, String> launchActions, Map<String, String> appLabels,
@@ -148,7 +150,8 @@ final class Config {
                    int[] settingsScancodes, int[] settingsKeycodes, boolean settingsKeyPanel, boolean settingsKeyHomeOnly, boolean settingsKeyFilterHomeOnly, boolean wallpaperEnabled, File wallpaper, List<File> wallpapers,
                    int wallpaperRotationMinutes, int wallpaperDim, String wallpaperOrder, boolean overlayApplied,
                    Festival festival, int[] inputKeycodes, List<String> appKeys,
-                   List<RaceWeekend.Race> raceCalendar, boolean cinematicHome, boolean ambientGlow, int homeIdleClockMinutes) {
+                   List<RaceWeekend.Race> raceCalendar, boolean cinematicHome, boolean ambientGlow, int homeIdleClockMinutes,
+                   boolean restoreKeyServices) {
         this.inputKeycodes = inputKeycodes;
         this.appKeys = Collections.unmodifiableList(appKeys);
         this.dockApps = Collections.unmodifiableList(dockApps);
@@ -202,6 +205,7 @@ final class Config {
         this.cinematicHome = cinematicHome;
         this.ambientGlow = ambientGlow;
         this.homeIdleClockMinutes = homeIdleClockMinutes;
+        this.restoreKeyServices = restoreKeyServices;
     }
 
     /** The folder the theme tools push into; null when external storage is unavailable. */
@@ -258,6 +262,7 @@ final class Config {
         boolean settingsKeyPanel = res.getBoolean(R.bool.settings_key_panel);
         boolean settingsKeyHomeOnly = res.getBoolean(R.bool.settings_key_home_only);
         boolean settingsKeyFilterHomeOnly = res.getBoolean(R.bool.settings_key_filter_home_only);
+        boolean restoreKeyServices = res.getBoolean(R.bool.restore_key_services);
         int[] inputKeycodes = res.getIntArray(R.array.input_key_keycodes);
         List<String> appKeys = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.app_keys)));
         boolean cinematic = res.getBoolean(R.bool.cinematic_home);
@@ -310,6 +315,7 @@ final class Config {
             settingsKeyPanel = bool(json, "settings_key_panel", settingsKeyPanel);
             settingsKeyHomeOnly = bool(json, "settings_key_home_only", settingsKeyHomeOnly);
             settingsKeyFilterHomeOnly = bool(json, "settings_key_filter_home_only", settingsKeyFilterHomeOnly);
+            restoreKeyServices = bool(json, "restore_key_services", restoreKeyServices);
             inputKeycodes = intArray(json, "input_key_keycodes", inputKeycodes);
             appKeys = stringList(json, "app_keys", appKeys);
             cinematic = bool(json, "cinematic_home", cinematic);
@@ -376,7 +382,7 @@ final class Config {
                 Math.max(0, Math.min(100, skyIntensity)), settingsScancodes, settingsKeycodes, settingsKeyPanel, settingsKeyHomeOnly, settingsKeyFilterHomeOnly, wallpaperEnabled, wallpaper,
                 wallpapers, rotationMinutes, wallpaperDim, wallpaperOrder, applied,
                 festival, inputKeycodes, appKeys, json == null ? Collections.emptyList() : raceCalendar(json), cinematic, ambientGlow,
-                Math.max(0, idleClockMinutes));
+                Math.max(0, idleClockMinutes), restoreKeyServices);
     }
 
     /**
