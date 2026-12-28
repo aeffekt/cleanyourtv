@@ -163,6 +163,16 @@
             android:exported="true"
             android:permission="android.permission.WRITE_SECURE_SETTINGS" />
 
+        <!-- Caps media volume when Bluetooth audio reconnects; A2DP connection broadcasts are exempt from
+             Android's implicit-broadcast limits, so this runs even when the launcher process is not alive. -->
+        <receiver
+            android:name=".BluetoothVolumeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- The remote's Input button (KEYCODE_TV or KEYCODE_TV_INPUT) opens the input switcher, and input_key_keycodes and
          app_keys (config.xml or a theme) bring back other remote buttons; see InputKeyService. -->
         <service
